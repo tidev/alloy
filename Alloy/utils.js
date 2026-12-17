@@ -238,6 +238,9 @@ exports.updateFiles = function(srcDir, dstDir, opts) {
 			// copy files in lib/ios and vendor/ios
 			dst = path.join(dstDir, parts.slice(1).join('/'));
 			ordered.push({ src:src, dst:dst });
+		} else if (opts.titaniumFolder && opts.type && opts.type !== 'ASSETS' && parts[0] === 'ios') {
+			// don't copy files in lib/ios or vendor/ios for other platforms
+			return;
 		} else {
 			ordered.unshift({ src:src, dst:dst });
 		}
