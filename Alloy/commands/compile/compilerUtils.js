@@ -1029,7 +1029,7 @@ exports.generateCollectionBindingTemplate = function(args) {
 	// construct code template
 	code += 'var ' + colVar + '=' + col + ';';
 	code += 'function ' + handlerFunc + '(e) {';
-	code += '   if (e && e.fromAdapter) { return; }';
+	code += '   if (e && e.fromAdapter || Alloy.__skipBinding(' + colVar + ', ' + handlerFunc + ', arguments)) { return; }';
 	code += '   var opts = ' + handlerFunc + '.opts || {};';
 	code += '	var models = ' + whereCode + ';';
 	code += '	var len = models ? models.length : 0;';

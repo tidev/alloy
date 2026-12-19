@@ -158,6 +158,21 @@ function Migrator(config, transactionDb) {
 	};
 }
 
+// Creates the query for one row. A string is bound as a parameter, so it can contain quotes.
+function selectById(table, idAttribute, id) {
+	var sql = 'SELECT * FROM ' + table + ' WHERE ' + (idAttribute || ALLOY_ID_DEFAULT) + ' = ';
+	return _.isString(id) ? { statement: sql + '?', params: [id] } : { statement: sql + id, params: [] };
+}
+
+function hasRows(db, query) {
+	var rs = db.execute(query.statement, query.params);
+	try {
+		return rs.isValidRow();
+	} finally {
+		rs.close();
+	}
+}
+
 function Sync(method, model, opts) {
 	var table =  model.config.adapter.collection_name,
 		columns = model.config.columns,
@@ -209,14 +224,22 @@ function Sync(method, model, opts) {
 
 			// determine the query to execute
 			sql = 'SELECT * FROM ' + table;
+			db = getDatabase(dbName);
 			if (opts.query) {
 				sql = opts.query;
 			} else if (opts.id) {
-				sql += ' WHERE ' + (model.idAttribute ? model.idAttribute : ALLOY_ID_DEFAULT) + ' = ' + (_.isString(opts.id) ? '"' + opts.id + '"' : opts.id);
+				sql = selectById(table, model.idAttribute, opts.id);
+			} else if (model instanceof backbone.Model && model.id !== undefined && model.id !== null) {
+				// a model that knows its id only needs its own row
+				sql = selectById(table, model.idAttribute, model.id);
+				if (!hasRows(db, sql)) {
+					// The row is gone. If the table holds one row (for example the current user),
+					// that row is the content of the model. If it holds more, none of them is.
+					sql = 'SELECT * FROM ' + table + ' WHERE (SELECT COUNT(*) FROM ' + table + ') = 1';
+				}
 			}
 
 			// execute the select query
-			db = getDatabase(dbName);
 			var rs;
 
 			// is it a string or a prepared statement?
