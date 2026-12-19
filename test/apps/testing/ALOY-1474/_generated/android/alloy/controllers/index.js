@@ -9,7 +9,7 @@ function __processArg(obj, key) {
 
 function Controller() {
     function __alloyId20(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId19, __alloyId20, arguments)) return;
+        if (e && e.fromAdapter) return;
         __alloyId20.opts || {};
         var models = __alloyId19.models;
         var len = models.length;
@@ -26,7 +26,7 @@ function Controller() {
         $.__views.__alloyId12.labels = __alloyId17;
     }
     function __alloyId29(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId28, __alloyId29, arguments)) return;
+        if (e && e.fromAdapter) return;
         __alloyId29.opts || {};
         var models = __alloyId28.models;
         var len = models.length;
@@ -43,7 +43,7 @@ function Controller() {
         $.__views.__alloyId21.labels = __alloyId26;
     }
     function __alloyId38(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId37, __alloyId38, arguments)) return;
+        if (e && e.fromAdapter) return;
         __alloyId38.opts || {};
         var models = __alloyId37.models;
         var len = models.length;
@@ -60,7 +60,7 @@ function Controller() {
         $.__views.__alloyId30.labels = __alloyId35;
     }
     function __alloyId47(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId46, __alloyId47, arguments)) return;
+        if (e && e.fromAdapter) return;
         __alloyId47.opts || {};
         var models = __alloyId46.models;
         var len = models.length;
@@ -77,7 +77,7 @@ function Controller() {
         $.__views.__alloyId39.labels = __alloyId44;
     }
     function __alloyId56(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId55, __alloyId56, arguments)) return;
+        if (e && e.fromAdapter) return;
         __alloyId56.opts || {};
         var models = __alloyId55.models;
         var len = models.length;
@@ -94,7 +94,7 @@ function Controller() {
         $.__views.__alloyId48.labels = __alloyId53;
     }
     function __alloyId65(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId64, __alloyId65, arguments)) return;
+        if (e && e.fromAdapter) return;
         __alloyId65.opts || {};
         var models = __alloyId64.models;
         var len = models.length;

@@ -9,7 +9,7 @@ function __processArg(obj, key) {
 
 function Controller() {
     function __alloyId15(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId14, __alloyId15, arguments)) return;
+        if (e && e.fromAdapter) return;
         var opts = __alloyId15.opts || {};
         var models = __alloyId14.models;
         var len = models.length;
@@ -28,7 +28,7 @@ function Controller() {
         opts.animation ? $.__views.__alloyId9.setItems(__alloyId10, opts.animation) : $.__views.__alloyId9.setItems(__alloyId10);
     }
     function __alloyId24(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId23, __alloyId24, arguments)) return;
+        if (e && e.fromAdapter) return;
         var opts = __alloyId24.opts || {};
         var models = __alloyId23.models;
         var len = models.length;
@@ -47,7 +47,7 @@ function Controller() {
         opts.animation ? $.__views.__alloyId18.setItems(__alloyId19, opts.animation) : $.__views.__alloyId18.setItems(__alloyId19);
     }
     function __alloyId35(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId34, __alloyId35, arguments)) return;
+        if (e && e.fromAdapter) return;
         var opts = __alloyId35.opts || {};
         var models = __alloyId34.models;
         var len = models.length;
@@ -65,7 +65,7 @@ function Controller() {
         opts.animation ? $.__views.__alloyId27.setItems(__alloyId28, opts.animation) : $.__views.__alloyId27.setItems(__alloyId28);
     }
     function __alloyId46(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId45, __alloyId46, arguments)) return;
+        if (e && e.fromAdapter) return;
         var opts = __alloyId46.opts || {};
         var models = __alloyId45.models;
         var len = models.length;

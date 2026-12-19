@@ -9,7 +9,7 @@ function __processArg(obj, key) {
 
 function Controller() {
     function __alloyId13(e) {
-        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId12, __alloyId13, arguments)) return;
+        if (e && e.fromAdapter) return;
         var opts = __alloyId13.opts || {};
         var models = __alloyId12.models;
         var len = models.length;
