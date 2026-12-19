@@ -54,6 +54,10 @@ var componentCache = {},
 	componentViewDirs = [],
 	allViewsHash = null;
 
+// Position of each global style in the generated alloy/globalStyles.js, or null
+// if the runtime styles of the components have to contain the global styles.
+var sharedStyles = null;
+
 function getCompiledTemplate(name) {
 	if (!templateCache[name]) {
 		templateCache[name] = _.template(fs.readFileSync(path.join(alloyRoot, 'template', name), 'utf8'));
@@ -450,6 +454,9 @@ module.exports = function(args, program) {
 
 	// everything that is shared by all components and can change their output
 	componentCacheBase = createComponentCacheBase(widgetDirs, paths);
+
+	// write the global styles that the runtime styles of all components share
+	generateGlobalStyles(restrictionPath);
 
 	// Process all views/controllers and generate their runtime
 	// commonjs modules and source maps.
@@ -1005,65 +1012,130 @@ function parseAlloyComponent(view, dir, manifest, noView, fileRestriction) {
 	// skip optimize process, as the file is an alloy component
 	restrictionSkipOptimize = (fileRestriction !== null);
 
-	// pre-process runtime controllers to save runtime performance
-	var STYLE_PLACEHOLDER = '__STYLE_PLACEHOLDER__';
-	var STYLE_REGEX = new RegExp('[\'"]' + STYLE_PLACEHOLDER + '[\'"]');
-	var processedStyles = [];
-	_.each(state.styles, function(s) {
-		var o = {};
-
-		// make sure this style entry applies to the current platform
-		if (s && s.queries && s.queries.platform &&
-			!_.includes(s.queries.platform, buildPlatform)) {
-			return;
-		}
-
-		// get the runtime processed version of the JSON-safe style
-		var processed = '{' + styler.processStyle(s.style, state) + '}';
-
-		// create a temporary style object, sans style key
-		_.each(s, function(v, k) {
-			if (k === 'queries') {
-				var queriesObj = {};
-
-				// optimize style conditionals for runtime
-				_.each(s[k], function(query, queryKey) {
-					if (queryKey === 'platform') {
-						// do nothing, we don't need the platform key anymore
-					} else if (queryKey === 'formFactor') {
-						queriesObj[queryKey] = 'is' + U.ucfirst(query);
-					} else if (queryKey === 'if') {
-						queriesObj[queryKey] =  query;
-					} else {
-						logger.warn('Unknown device query "' + queryKey + '"');
-					}
-				});
-
-				// add the queries object, if not empty
-				if (!_.isEmpty(queriesObj)) {
-					o[k] = queriesObj;
-				}
-			} else if (k !== 'style') {
-				o[k] = v;
-			}
-		});
-
-		// Create a full processed style string by inserting the processed style
-		// into the JSON stringifed temporary style object
-		o.style = STYLE_PLACEHOLDER;
-		processedStyles.push(JSON.stringify(o).replace(STYLE_REGEX, processed));
-	});
-
 	// write out the pre-processed styles to runtime module files
-	var styleCode = 'module.exports = [' + processedStyles.join(',') + '];';
+	var styleCode = createStyleCode(state);
 	if (manifest) {
 		styleCode += getCompiledTemplate('wpath.js')({ WIDGETID: manifest.id });
 	}
 	fs.mkdirpSync(path.dirname(runtimeStylePath));
 	fs.writeFileSync(runtimeStylePath, styleCode);
 
-	// remember what was generated so the next compile can skip it
-	componentCache[cacheId] = cacheHash;
+	// Remember what was generated so the next compile can skip it. Styles that could
+	// not use the shared global styles are generated again by the next full compile.
+	if (sharedStyles) {
+		componentCache[cacheId] = cacheHash;
+	}
+}
+
+// Pre-processes a style to save runtime performance. Returns its code, or null if
+// it does not apply to the current platform.
+function createRuntimeStyle(s, state) {
+	var STYLE_PLACEHOLDER = '__STYLE_PLACEHOLDER__';
+	var STYLE_REGEX = new RegExp('[\'"]' + STYLE_PLACEHOLDER + '[\'"]');
+	var o = {};
+
+	// make sure this style entry applies to the current platform
+	if (s && s.queries && s.queries.platform &&
+		!_.includes(s.queries.platform, buildPlatform)) {
+		return null;
+	}
+
+	// get the runtime processed version of the JSON-safe style
+	var processed = '{' + styler.processStyle(s.style, state) + '}';
+
+	// create a temporary style object, sans style key
+	_.each(s, function(v, k) {
+		if (k === 'queries') {
+			var queriesObj = {};
+
+			// optimize style conditionals for runtime
+			_.each(s[k], function(query, queryKey) {
+				if (queryKey === 'platform') {
+					// do nothing, we don't need the platform key anymore
+				} else if (queryKey === 'formFactor') {
+					queriesObj[queryKey] = 'is' + U.ucfirst(query);
+				} else if (queryKey === 'if') {
+					queriesObj[queryKey] =  query;
+				} else {
+					logger.warn('Unknown device query "' + queryKey + '"');
+				}
+			});
+
+			// add the queries object, if not empty
+			if (!_.isEmpty(queriesObj)) {
+				o[k] = queriesObj;
+			}
+		} else if (k !== 'style' && k !== 'priority') {
+			// the styles are sorted already, so the runtime does not need the priority
+			o[k] = v;
+		}
+	});
+
+	// Create a full processed style string by inserting the processed style
+	// into the JSON stringifed temporary style object
+	o.style = STYLE_PLACEHOLDER;
+	return JSON.stringify(o).replace(STYLE_REGEX, function() { return processed; });
+}
+
+// Generates alloy/globalStyles.js, and fills sharedStyles.
+function generateGlobalStyles(restrictionPath) {
+	var codes = [];
+	sharedStyles = new Map();
+
+	_.each(styler.globalStyle, function(s) {
+		var code = createRuntimeStyle(s, {});
+
+		// the result of these depends on the module that contains the style
+		if (code === null || /\b(?:WPATH|require|module|exports|__dirname|__filename)\b/.test(code)) {
+			return;
+		}
+		sharedStyles.set(s, codes.length);
+		codes.push('function(){return ' + code + ';}');
+	});
+
+	var file = path.join(compileConfig.dir.resources, titaniumFolder, 'alloy', 'globalStyles.js');
+	var content = getCompiledTemplate('globalStyles.js')({ STYLES: codes.join(',\n') });
+	if (fs.existsSync(file)) {
+		if (fs.readFileSync(file, 'utf8') === content) {
+			return;
+		}
+		if (restrictionPath !== null) {
+			// The components that this compile skips still refer to the current file.
+			sharedStyles = null;
+			return;
+		}
+	}
+	fs.mkdirpSync(path.dirname(file));
+	fs.writeFileSync(file, content);
+}
+
+// Creates the code of the runtime style module of a component.
+function createStyleCode(state) {
+	var parts = [];
+	var range = null;
+	var usesShared = false;
+
+	_.each(state.styles, function(s) {
+		var index = sharedStyles ? sharedStyles.get(s) : undefined;
+		if (index === undefined) {
+			var code = createRuntimeStyle(s, state);
+			if (code !== null) {
+				parts.push(code);
+				range = null;
+			}
+		} else if (range && range[0] + range[1] === index) {
+			range[1]++;
+		} else {
+			range = [index, 1];
+			parts.push(range);
+			usesShared = true;
+		}
+	});
+
+	var list = '[' + _.map(parts, function(part) {
+		return _.isArray(part) ? JSON.stringify(part) : part;
+	}).join(',') + ']';
+	return 'module.exports = ' + (usesShared ? 'require(\'/alloy/globalStyles\')(' + list + ')' : list) + ';';
 }
 
 // Everything shared by all components that changes their generated output.
@@ -1280,6 +1352,7 @@ function optimizeCompiledCode(alloyConfig, paths) {
 			'alloy/styles/',
 			'alloy/backbone.js',
 			'alloy/constants.js',
+			'alloy/globalStyles.js',
 			'alloy/underscore.js',
 			'alloy/widget.js'
 		].concat(compileConfig.optimizingExceptions || []);

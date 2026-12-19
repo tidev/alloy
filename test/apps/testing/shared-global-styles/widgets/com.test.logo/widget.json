@@ -1,0 +1,1 @@
+{ "id": "com.test.logo", "name": "logo", "version": "1.0", "min-alloy-version": "1.0", "min-titanium-version": "2.1", "platforms": "android,ios" }
