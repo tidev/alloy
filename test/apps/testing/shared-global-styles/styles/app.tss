@@ -1,0 +1,7 @@
+"Label": { color: Alloy.Globals.color, font: { fontSize: 12 } }
+".big": { width: Ti.UI.FILL }
+".big[platform=ios]": { top: 1 }
+".big[platform=android]": { top: 2 }
+".big[formFactor=tablet]": { top: 3 }
+".logo": { image: WPATH('logo.png') }
+"#title": { left: 5 }
