@@ -9,7 +9,7 @@ function __processArg(obj, key) {
 
 function Controller() {
     function renderTablet(e) {
-        if (e && e.fromAdapter) return;
+        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId8, renderTablet, arguments)) return;
         renderTablet.opts || {};
         var models = __alloyId8.models;
         var len = models.length;
@@ -29,7 +29,7 @@ function Controller() {
         $.__views.__alloyId2.setData(rows);
     }
     function renderHandheld(e) {
-        if (e && e.fromAdapter) return;
+        if (e && e.fromAdapter || Alloy.__skipBinding(__alloyId15, renderHandheld, arguments)) return;
         renderHandheld.opts || {};
         var models = __alloyId15.models;
         var len = models.length;

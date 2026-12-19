@@ -25,11 +25,17 @@
  */
 var _ = require('/alloy/underscore')._,
 	Backbone = require('/alloy/backbone'),
-	CONST = require('/alloy/constants');
+	CONST = require('/alloy/constants'),
+	binding = require('/alloy/binding');
+
+binding.install(Backbone);
 
 exports.version = '<%= version %>';
 exports._ = _;
 exports.Backbone = Backbone;
+
+// used by the generated code of data-bound views
+exports.__skipBinding = binding.skip;
 
 var DEFAULT_WIDGET = 'widget';
 var IDENTITY_TRANSFORM = OS_ANDROID ? (Ti.UI.createMatrix2D ? Ti.UI.createMatrix2D() : Ti.UI.create2DMatrix()) : undefined;
