@@ -30,7 +30,7 @@
     "@babel/traverse": "^7.18.15",
     "@babel/types": "^7.20.0",
     "@prantlf/jsonlint": "11.7.0",
-    "@xmldom/xmldom": "^0.8.5",
+    "@xmldom/xmldom": "^0.8.15",
     "async": "^3.2.4",
     "colors": "1.4.0",
     "commander": "^9.4.1",
